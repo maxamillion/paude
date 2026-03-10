@@ -8,6 +8,7 @@ Run AI coding agents in secure containers. They make commits, you pull them back
 |-------|------|--------|
 | [Claude Code](https://docs.anthropic.com/en/docs/claude-code) | `--agent claude` (default) | Supported |
 | [Gemini CLI](https://github.com/google-gemini/gemini-cli) | `--agent gemini` | Supported |
+| [Goose](https://block.github.io/goose/) | `--agent goose` | Supported |
 
 > **Note**: Your chosen agent must be installed and working on your local machine first.
 
@@ -28,7 +29,7 @@ Run AI coding agents in secure containers. They make commits, you pull them back
 
 ### Prerequisites
 
-**Your agent**: Claude Code or Gemini CLI installed and working locally.
+**Your agent**: Claude Code, Gemini CLI, or Goose installed and working locally.
 
 **Podman**: [Install Podman](https://podman.io/getting-started/installation) (for local backend).
 
@@ -65,6 +66,9 @@ paude create --yolo --git my-project
 
 # Gemini CLI
 paude create --agent gemini --yolo --git my-project
+
+# Goose
+paude create --agent goose --yolo --git my-project
 
 # Connect to the running session
 paude connect my-project
@@ -128,7 +132,7 @@ pip install -e .
 ### Requirements
 
 - Python 3.11+ (for the Python package)
-- Your chosen agent CLI installed locally (Claude Code or Gemini CLI)
+- Your chosen agent CLI installed locally (Claude Code, Gemini CLI, or Goose)
 - [Podman](https://podman.io/getting-started/installation) (for local backend)
 - OpenShift CLI `oc` (for OpenShift backend)
 - Google Cloud SDK configured (`gcloud auth application-default login`)

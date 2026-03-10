@@ -11,6 +11,7 @@ from paude.agents import get_agent, list_agents
 from paude.agents.base import AgentConfig, build_environment_from_config
 from paude.agents.claude import ClaudeAgent
 from paude.agents.gemini import GeminiAgent
+from paude.agents.goose import GooseAgent
 
 
 class TestRegistry:
@@ -33,14 +34,19 @@ class TestRegistry:
         agent = get_agent("gemini")
         assert isinstance(agent, GeminiAgent)
 
+    def test_get_agent_goose(self) -> None:
+        agent = get_agent("goose")
+        assert isinstance(agent, GooseAgent)
+
     def test_get_agent_error_lists_available(self) -> None:
-        with pytest.raises(ValueError, match="Available: claude, gemini"):
+        with pytest.raises(ValueError, match="Available: claude, gemini, goose"):
             get_agent("bad")
 
     def test_list_agents(self) -> None:
         agents = list_agents()
         assert "claude" in agents
         assert "gemini" in agents
+        assert "goose" in agents
         assert agents == sorted(agents)
 
 
@@ -451,3 +457,158 @@ class TestBuildEnvironmentFromConfig:
         with patch.dict("os.environ", {"OTHER": "x"}, clear=True):
             env = build_environment_from_config(config)
             assert env == {}
+
+
+class TestGooseAgentConfig:
+    """Tests for GooseAgent configuration values."""
+
+    def test_name(self) -> None:
+        assert GooseAgent().config.name == "goose"
+
+    def test_display_name(self) -> None:
+        assert GooseAgent().config.display_name == "Goose"
+
+    def test_process_name(self) -> None:
+        assert GooseAgent().config.process_name == "goose"
+
+    def test_session_name(self) -> None:
+        assert GooseAgent().config.session_name == "goose"
+
+    def test_install_script(self) -> None:
+        cfg = GooseAgent().config
+        assert "download_cli.sh" in cfg.install_script
+
+    def test_config_dir_name(self) -> None:
+        assert GooseAgent().config.config_dir_name == ".config/goose"
+
+    def test_config_file_name_is_none(self) -> None:
+        assert GooseAgent().config.config_file_name is None
+
+    def test_yolo_flag_is_none(self) -> None:
+        assert GooseAgent().config.yolo_flag is None
+
+    def test_clear_command_is_none(self) -> None:
+        assert GooseAgent().config.clear_command is None
+
+    def test_passthrough_vars(self) -> None:
+        cfg = GooseAgent().config
+        assert "GOOGLE_CLOUD_PROJECT" in cfg.passthrough_env_vars
+        assert "GOOSE_MODEL" in cfg.passthrough_env_vars
+        assert "GOOSE_PROVIDER" in cfg.passthrough_env_vars
+
+    def test_passthrough_prefixes(self) -> None:
+        cfg = GooseAgent().config
+        assert "CLOUDSDK_AUTH_" in cfg.passthrough_env_prefixes
+
+    def test_extra_domain_aliases(self) -> None:
+        cfg = GooseAgent().config
+        assert "goose" in cfg.extra_domain_aliases
+
+    def test_env_vars(self) -> None:
+        cfg = GooseAgent().config
+        assert cfg.env_vars == {
+            "GOOSE_PROVIDER": "google",
+            "GOOSE_DISABLE_KEYRING": "1",
+        }
+
+    def test_config_excludes(self) -> None:
+        assert GooseAgent().config.config_excludes == ["/logs"]
+
+    def test_activity_files_empty(self) -> None:
+        assert GooseAgent().config.activity_files == []
+
+
+class TestGooseAgentDockerfile:
+    """Tests for GooseAgent.dockerfile_install_lines."""
+
+    def test_returns_list(self) -> None:
+        lines = GooseAgent().dockerfile_install_lines("/home/paude")
+        assert isinstance(lines, list)
+        assert len(lines) > 0
+
+    def test_contains_download_script(self) -> None:
+        lines = GooseAgent().dockerfile_install_lines("/home/paude")
+        text = "\n".join(lines)
+        assert "download_cli.sh" in text
+
+    def test_contains_chmod(self) -> None:
+        lines = GooseAgent().dockerfile_install_lines("/home/paude")
+        text = "\n".join(lines)
+        assert "chmod -R g+rwX" in text
+
+    def test_uses_container_home(self) -> None:
+        lines = GooseAgent().dockerfile_install_lines("/custom/home")
+        text = "\n".join(lines)
+        assert "/custom/home" in text
+
+
+class TestGooseAgentLaunchCommand:
+    """Tests for GooseAgent.launch_command."""
+
+    def test_no_args(self) -> None:
+        assert GooseAgent().launch_command("") == "goose session"
+
+    def test_with_args(self) -> None:
+        assert GooseAgent().launch_command("--flag") == "goose session --flag"
+
+
+class TestGooseAgentHostConfigMounts:
+    """Tests for GooseAgent.host_config_mounts."""
+
+    def test_empty_when_no_config_dir(self, tmp_path: Path) -> None:
+        mounts = GooseAgent().host_config_mounts(tmp_path)
+        assert mounts == []
+
+    def test_mounts_goose_config_dir(self, tmp_path: Path) -> None:
+        goose_dir = tmp_path / ".config" / "goose"
+        goose_dir.mkdir(parents=True)
+        mounts = GooseAgent().host_config_mounts(tmp_path)
+        assert "-v" in mounts
+        assert any("/tmp/goose.seed:ro" in m for m in mounts)
+
+
+class TestGooseAgentBuildEnvironment:
+    """Tests for GooseAgent.build_environment."""
+
+    def test_empty_when_no_vars_set(self) -> None:
+        with patch.dict("os.environ", {}, clear=True):
+            env = GooseAgent().build_environment()
+            assert env == {}
+
+    def test_passes_through_google_cloud_project(self) -> None:
+        with patch.dict(
+            "os.environ",
+            {"GOOGLE_CLOUD_PROJECT": "my-project", "UNRELATED": "x"},
+            clear=True,
+        ):
+            env = GooseAgent().build_environment()
+            assert env == {"GOOGLE_CLOUD_PROJECT": "my-project"}
+
+    def test_passes_through_cloudsdk_auth_prefix(self) -> None:
+        with patch.dict(
+            "os.environ",
+            {"CLOUDSDK_AUTH_TOKEN": "abc", "OTHER": "x"},
+            clear=True,
+        ):
+            env = GooseAgent().build_environment()
+            assert env == {"CLOUDSDK_AUTH_TOKEN": "abc"}
+
+
+class TestGooseAgentSandboxConfig:
+    """Tests for GooseAgent.apply_sandbox_config."""
+
+    def test_returns_bash_script(self) -> None:
+        script = GooseAgent().apply_sandbox_config("/home/paude", "/workspace", "")
+        assert script.startswith("#!/bin/bash")
+
+    def test_contains_config_yaml(self) -> None:
+        script = GooseAgent().apply_sandbox_config("/home/paude", "/workspace", "")
+        assert "config.yaml" in script
+
+    def test_workspace_path_parameterized(self) -> None:
+        script = GooseAgent().apply_sandbox_config("/home/paude", "/pvc/workspace", "")
+        assert "/home/paude/.config/goose" in script
+
+    def test_home_path_parameterized(self) -> None:
+        script = GooseAgent().apply_sandbox_config("/custom/home", "/workspace", "")
+        assert "/custom/home/.config/goose" in script

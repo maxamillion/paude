@@ -28,7 +28,7 @@ COMMANDS:
     delete NAME         Delete a session and all its resources
 
 OPTIONS (for 'create' command):
-    --agent             Agent to use: claude (default), gemini
+    --agent             Agent to use: claude (default), gemini, goose
     --yolo              Enable YOLO mode (skip all permission prompts)
     --allowed-domains   Domains to allow network access (repeatable).
                         Special: 'all', 'default' (vertexai+python+github)
@@ -115,7 +115,8 @@ SECURITY:
 
 AGENTS:
     --agent claude      Claude Code (default)
-    --agent gemini      Gemini CLI"""
+    --agent gemini      Gemini CLI
+    --agent goose       Goose"""
     typer.echo(help_text)
 
 

@@ -58,6 +58,10 @@ DOMAIN_ALIASES: dict[str, list[str]] = {
         "release-assets.githubusercontent.com",
         "results-receiver.actions.githubusercontent.com",
     ],
+    "goose": [
+        # Goose uses provider APIs directly (vertexai alias covers Google endpoints)
+        # Goose release downloads from GitHub (github alias covers this)
+    ],
 }
 
 # Backward-compatible alias: pypi -> python

@@ -5,12 +5,14 @@ from __future__ import annotations
 from paude.agents.base import Agent, AgentConfig
 from paude.agents.claude import ClaudeAgent
 from paude.agents.gemini import GeminiAgent
+from paude.agents.goose import GooseAgent
 
 __all__ = [
     "Agent",
     "AgentConfig",
     "ClaudeAgent",
     "GeminiAgent",
+    "GooseAgent",
     "get_agent",
     "list_agents",
 ]
@@ -18,6 +20,7 @@ __all__ = [
 _REGISTRY: dict[str, type] = {
     "claude": ClaudeAgent,
     "gemini": GeminiAgent,
+    "goose": GooseAgent,
 }
 
 
