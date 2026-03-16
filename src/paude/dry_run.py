@@ -90,6 +90,7 @@ def show_dry_run(flags: dict[str, Any]) -> None:
     typer.echo(f"  --allowed-domains: {domains_display}")
 
     typer.echo(f"  --rebuild: {flags.get('rebuild', False)}")
+    typer.echo(f"  --agent: {flags.get('agent', 'claude')}")
 
     # OpenShift-specific options
     backend = flags.get("backend", "podman")

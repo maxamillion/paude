@@ -35,9 +35,18 @@ from paude.config.models import PaudeConfig
 
 @app.command("create")
 def session_create(
+    ctx: typer.Context,
     name: Annotated[
         str | None,
         typer.Argument(help="Session name (auto-generated if not specified)"),
+    ] = None,
+    config: Annotated[
+        Path | None,
+        typer.Option(
+            "--config",
+            help="YAML config file with CLI defaults.",
+            exists=False,
+        ),
     ] = None,
     backend: Annotated[
         BackendType,
@@ -154,6 +163,41 @@ def session_create(
     ] = False,
 ) -> None:
     """Create a new persistent session (does not start it)."""
+    # Apply YAML config defaults for params not explicitly set on CLI
+    if config is not None:
+        from paude.cli.yaml_config import apply_yaml_defaults, load_cli_defaults
+
+        cli_defaults = load_cli_defaults(config)
+        resolved = apply_yaml_defaults(ctx, cli_defaults)
+
+        # Update local variables with resolved values
+        if resolved.get("backend") is not None:
+            backend = BackendType(resolved["backend"])
+        if resolved.get("agent") is not None:
+            agent = resolved["agent"]
+        if resolved.get("yolo") is not None:
+            yolo = resolved["yolo"]
+        if resolved.get("git") is not None:
+            git = resolved["git"]
+        if resolved.get("rebuild") is not None:
+            rebuild = resolved["rebuild"]
+        if resolved.get("allowed_domains") is not None:
+            allowed_domains = resolved["allowed_domains"]
+        if resolved.get("claude_args") is not None:
+            claude_args = resolved["claude_args"]
+        if resolved.get("pvc_size") is not None:
+            pvc_size = resolved["pvc_size"]
+        if resolved.get("storage_class") is not None:
+            storage_class = resolved["storage_class"]
+        if resolved.get("openshift_context") is not None:
+            openshift_context = resolved["openshift_context"]
+        if resolved.get("openshift_namespace") is not None:
+            openshift_namespace = resolved["openshift_namespace"]
+        if resolved.get("credential_timeout") is not None:
+            credential_timeout = resolved["credential_timeout"]
+        if resolved.get("platform") is not None:
+            platform = resolved["platform"]
+
     # Validate agent name
     try:
         get_agent(agent)
@@ -189,12 +233,12 @@ def session_create(
 
     workspace = Path.cwd()
 
-    # Detect and parse config
+    # Detect and parse devcontainer/paude config
     config_file = detect_config(workspace)
-    config = None
+    devconfig = None
     if config_file:
         try:
-            config = parse_config(config_file)
+            devconfig = parse_config(config_file)
         except Exception as e:
             typer.echo(f"Error parsing config: {e}", err=True)
             raise typer.Exit(1) from None
@@ -204,7 +248,7 @@ def session_create(
         allowed_domains=allowed_domains,
         yolo=yolo,
         claude_args=claude_args,
-        config_obj=config,
+        config_obj=devconfig,
         agent_name=agent,
     )
 
@@ -212,7 +256,7 @@ def session_create(
         _create_podman_session(
             name=name,
             workspace=workspace,
-            config=config,
+            config=devconfig,
             env=env,
             expanded_domains=expanded_domains,
             unrestricted=unrestricted,
@@ -227,7 +271,7 @@ def session_create(
         _create_openshift_session(
             name=name,
             workspace=workspace,
-            config=config,
+            config=devconfig,
             env=env,
             expanded_domains=expanded_domains,
             unrestricted=unrestricted,

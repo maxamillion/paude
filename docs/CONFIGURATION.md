@@ -174,6 +174,49 @@ See [`examples/README.md`](../examples/README.md) for more configurations (Pytho
 | `postCreateCommand` | Run after first start |
 | `containerEnv` | Environment variables |
 
+## CLI Defaults via YAML Config
+
+For users with stable configurations, a YAML config file avoids repeating CLI flags every time. Pass `--config path/to/file.yaml` to load defaults:
+
+```bash
+paude create --config my-config.yaml
+```
+
+CLI flags always override YAML values. This is distinct from devcontainer.json/paude.json (which configure container properties); the YAML config sets **CLI parameter defaults**.
+
+### Example YAML config
+
+```yaml
+backend: openshift
+agent: claude
+yolo: true
+git: true
+rebuild: false
+allowed_domains:
+  - default
+  - .example.com
+args: '-p "do the thing"'
+pvc_size: 20Gi
+storage_class: gp3
+openshift_context: my-cluster
+openshift_namespace: dev
+credential_timeout: 120
+platform: linux/amd64
+```
+
+All fields are optional. Only include the ones you want to set. Ephemeral options (`dry_run`, `verbose`, `name`) are not supported in the YAML config.
+
+### Override precedence
+
+1. CLI flag (highest priority)
+2. YAML config value
+3. Built-in default (lowest priority)
+
+```bash
+# YAML sets agent: gemini, but CLI overrides it
+paude create --config my-config.yaml --agent claude
+```
+
 ## Verifying Configuration
 
 ```bash

@@ -28,6 +28,7 @@ COMMANDS:
     delete NAME         Delete a session and all its resources
 
 OPTIONS (for 'create' command):
+    --config            YAML config file with CLI defaults
     --agent             Agent to use: claude (default), gemini
     --yolo              Enable YOLO mode (skip all permission prompts)
     --allowed-domains   Domains to allow network access (repeatable).

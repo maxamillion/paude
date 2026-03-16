@@ -1897,3 +1897,53 @@ def test_help_includes_blocked_domains() -> None:
     """Help output includes blocked-domains command."""
     result = runner.invoke(app, ["--help"])
     assert "blocked-domains" in result.stdout
+
+
+class TestYamlConfigIntegration:
+    """Integration tests for --config flag on create command."""
+
+    def test_config_applies_yaml_defaults_dry_run(self, tmp_path: Path) -> None:
+        """--config applies YAML defaults visible in --dry-run."""
+        config = tmp_path / "config.yaml"
+        config.write_text("yolo: true\nagent: gemini\n")
+        result = runner.invoke(
+            app, ["create", "--config", str(config), "--dry-run"]
+        )
+        assert result.exit_code == 0
+        assert "--yolo: True" in result.stdout
+        assert "--agent: gemini" in result.stdout
+
+    def test_cli_flag_overrides_yaml_dry_run(self, tmp_path: Path) -> None:
+        """CLI flag overrides YAML value in --dry-run."""
+        config = tmp_path / "config.yaml"
+        config.write_text("agent: gemini\nyolo: true\n")
+        result = runner.invoke(
+            app,
+            ["create", "--config", str(config), "--agent", "claude", "--dry-run"],
+        )
+        assert result.exit_code == 0
+        assert "--agent: claude" in result.stdout
+        assert "--yolo: True" in result.stdout
+
+    def test_config_file_not_found(self, tmp_path: Path) -> None:
+        """--config with nonexistent file exits with error."""
+        result = runner.invoke(
+            app, ["create", "--config", str(tmp_path / "nope.yaml"), "--dry-run"]
+        )
+        assert result.exit_code == 1
+        output = result.stdout + (result.stderr or "")
+        assert "not found" in output
+
+    def test_config_invalid_yaml(self, tmp_path: Path) -> None:
+        """--config with invalid YAML exits with error."""
+        config = tmp_path / "bad.yaml"
+        config.write_text(":\n  - :\n  invalid: [")
+        result = runner.invoke(
+            app, ["create", "--config", str(config), "--dry-run"]
+        )
+        assert result.exit_code == 1
+
+    def test_help_shows_config_option(self) -> None:
+        """Help output includes --config option."""
+        result = runner.invoke(app, ["--help"])
+        assert "--config" in result.stdout
